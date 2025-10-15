@@ -1,0 +1,8 @@
+version: "3.8"
+services:
+  webapp:
+    volumes:
+      - ./webapp:/app/webapp:ro  # Read-only bind mount for development
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1

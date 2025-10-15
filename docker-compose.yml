@@ -1,0 +1,12 @@
+version: "3.8"
+services:
+  webapp:
+    build: .
+    volumes:
+      - /opt/vault-data:/app/data
+      - /opt/vault-backups:/app/backups
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped

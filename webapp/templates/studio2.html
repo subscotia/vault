@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscotia Vault - AJAX Version</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'warm-gray': {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            300: '#d6d3d1',
+                            800: '#292524',
+                            900: '#1c1917'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+        <style>
+        .plugin-list-container {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #dee2e6;
+            font-family: sans-serif;
+        }
+        .plugin-row {
+            display: flex;
+            border-bottom: 1px solid #dee2e6;
+            align-items: center; /* Vertically center content */
+        }
+        .plugin-row:last-child {
+            border-bottom: none;
+        }
+        .plugin-row.header-row {
+            background-color: #343a40; /* Dark header */
+            color: white;
+            font-weight: bold;
+        }
+        .plugin-cell {
+            padding: 0.75rem;
+            flex-grow: 1; /* Allow cells to grow */
+            flex-basis: 0; /* Distribute space evenly */
+            overflow-wrap: break-word;
+        }
+
+        /* Define column widths */
+        .checkbox-cell { flex: 0 0 40px; } /* Fixed width for checkbox */
+        .name-cell     { flex: 1 1 20%; }
+        .product-cell  { flex: 1 1 20%; }
+        .developer-cell{ flex: 1 1 15%; }
+        .type-cell     { flex: 1 1 10%; }
+        /* Add other cell types as needed */
+
+    </style>
+</head>
+<body class="bg-warm-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans transition-colors duration-300">
+
+<div class="flex flex-col h-screen">
+    <header class="bg-warm-gray-50 dark:bg-gray-800 shadow-md p-4 z-20 flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+            <button id="hamburger-button" aria-label="Toggle navigation menu"
+                    class="p-2 rounded-md md:hidden hover:bg-gray-200 dark:hover:bg-gray-700">
+                <svg class="h-6 w-6 text-gray-800 dark:text-white" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Subscotia Vault</h1>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button id="add-plugin-button" aria-label="Add new plugin"
+                    class="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700">
+                <svg class="h-6 w-6 text-gray-800 dark:text-white" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+            </button>
+            <button id="theme-toggle-button" aria-label="Toggle dark mode"
+                    class="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700">
+                <svg id="theme-toggle-sun-icon" class="h-6 w-6 text-gray-800" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 3v1m0 16v1m8.66-15.66l-.7.7M4.04 19.96l-.7.7M21 12h-1M4 12H3m16.96-4.04l-.7.7M4.74 4.74l-.7.7m12.72 12.72l.7.7M4.04 4.04l.7.7"/>
+                </svg>
+                <svg id="theme-toggle-moon-icon" class="h-6 w-6 text-gray-200" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="relative flex flex-1 overflow-y-hidden">
+        <aside id="sidebar"
+               class="fixed inset-y-0 left-0 w-3/4 max-w-xs bg-gray-200 dark:bg-gray-800/95 p-6 transform -translate-x-full transition-transform duration-300 ease-in-out z-30 md:relative md:w-1/4 md:translate-x-0 overflow-y-auto">
+            <h2 class="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Filters</h2>
+            <div class="mb-4"><input type="text" id="search-input" placeholder="Search..."
+                                     class="w-full p-2 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+            </div>
+            <div class="mb-4 flex items-center p-2 rounded-md bg-gray-50 dark:bg-gray-700/50"><input
+                    id="active-filter-checkbox" type="checkbox"
+                    class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500"><label
+                    for="active-filter-checkbox" class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-100">Show
+                Inactive</label></div>
+            <div class="mb-4 flex items-center p-2 rounded-md bg-gray-50 dark:bg-gray-700/50">
+                <input id="intersection-filter-checkbox" type="checkbox" checked
+                       class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500">
+                <label for="intersection-filter-checkbox"
+                       class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-100">Related Families Only</label>
+            </div>
+            <div class="mb-4">
+                <button id="clear-all-filters" type="button"
+                        class="w-full px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-500 rounded-md shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    Clear All Filters
+                </button>
+            </div>
+            <!-- Applied Filters Summary Bar -->
+            <div id="applied-filters-summary" class="mb-4 p-3 bg-warm-gray-50 dark:bg-gray-700/50 rounded-md hidden">
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Applied Filters</h4>
+                    <span id="total-filters-count" class="text-xs text-gray-500 dark:text-gray-400">(0)</span>
+                </div>
+                <div id="applied-filters-list" class="flex flex-wrap gap-1"></div>
+            </div>
+            <div id="type-filter-container" class="mb-4"></div>
+            <div id="families-filter-container" class="mb-4"></div>
+            <div id="tags-filter-container"></div>
+        </aside>
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden"></div>
+        <main class="w-full p-6 overflow-y-auto md:w-3/4">
+<div class="flex justify-between items-center mb-4">
+    <div class="flex items-center space-x-4">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Plugins</h2>
+<button id="delete-selected-btn" type="button" disabled
+        class="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed">
+    Delete Selected
+</button>
+    </div>
+    <span id="plugin-count" class="text-sm font-medium text-gray-500 dark:text-gray-400"></span>
+</div>
+            <div id="plugin-grid-container"
+                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+        </main>
+    </div>
+</div>
+
+<!-- Detail View Modal -->
+<div id="detail-modal-container" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/75"></div>
+    <div class="relative bg-warm-gray-50 dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg m-4">
+        <div class="flex justify-between items-start mb-4"><h2 id="modal-title"
+                                                               class="text-2xl font-bold text-gray-900 dark:text-white"></h2>
+            <button id="modal-close-button" class="p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+                <svg class="h-6 w-6 text-gray-600 dark:text-gray-400" fill="none" viewBox="0 0 24 24"
+                     stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div id="modal-content" class="space-y-4 text-gray-700 dark:text-gray-300"></div>
+    </div>
+</div>
+
+<!-- Add New Plugin Form Modal -->
+<div id="add-modal-container" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div id="add-modal-backdrop" class="fixed inset-0 bg-black/75"></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl m-4">
+        <form id="add-plugin-form" class="p-6">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">Add New Plugin</h2>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label for="name-input"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label><input
+                            type="text" id="name-input" required
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                    <div><label for="product-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Product</label><input
+                            type="text" id="product-input"
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label for="developer-input"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Developer</label><input
+                            type="text" id="developer-input" required
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                    <div><label for="type-select" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label><select
+                            id="type-select"
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                        <option>instrument</option>
+                        <option>fx</option>
+                        <option>utility</option>
+                        <option>container</option>
+                        <option>expansion</option>
+                    </select></div>
+                </div>
+                <div><label for="families-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Families
+                    (comma-separated)</label><input type="text" id="families-input"
+                                                    class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div><label for="tags-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tags
+                    (comma-separated)</label><input type="text" id="tags-input"
+                                                    class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div><label for="notes-textarea" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label><textarea
+                        id="notes-textarea" rows="3"
+                        class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm"></textarea>
+                </div>
+                <div class="flex items-center"><input id="active-checkbox" type="checkbox" checked
+                                                      class="h-4 w-4 rounded border-gray-300 text-sky-600"><label
+                        for="active-checkbox" class="ml-2 text-sm text-gray-900 dark:text-gray-100">Active</label></div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-4">
+                <button type="button" id="add-modal-cancel-button"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-500 rounded-md shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600">
+                    Cancel
+                </button>
+                <button type="submit" id="add-modal-save-button"
+                        class="px-4 py-2 text-sm font-medium text-white bg-sky-600 border border-transparent rounded-md shadow-sm hover:bg-sky-700">
+                    Save Plugin
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Plugin Form Modal -->
+<div id="edit-modal-container" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div id="edit-modal-backdrop" class="fixed inset-0 bg-black/75"></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl m-4">
+        <form id="edit-plugin-form" class="p-6">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">Edit Plugin</h2>
+            <input type="hidden" id="edit-plugin-id">
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label for="edit-name-input"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label><input
+                            type="text" id="edit-name-input" required
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                    <div><label for="edit-product-input"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Product</label><input
+                            type="text" id="edit-product-input"
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label for="edit-developer-input"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Developer</label><input
+                            type="text" id="edit-developer-input" required
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                    </div>
+                    <div><label for="edit-type-select"
+                                class="block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label><select
+                            id="edit-type-select"
+                            class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                        <option>instrument</option>
+                        <option>fx</option>
+                        <option>utility</option>
+                        <option>container</option>
+                        <option>expansion</option>
+                    </select></div>
+                </div>
+                <div><label for="edit-families-input"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300">Families
+                    (comma-separated)</label><input type="text" id="edit-families-input"
+                                                    class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div><label for="edit-tags-input" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tags
+                    (comma-separated)</label><input type="text" id="edit-tags-input"
+                                                    class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div><label for="edit-notes-textarea"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes</label><textarea
+                        id="edit-notes-textarea" rows="3"
+                        class="mt-1 block w-full rounded-md dark:bg-gray-700 border-gray-300 dark:border-gray-600 shadow-sm"></textarea>
+                </div>
+                <div class="flex items-center"><input id="edit-active-checkbox" type="checkbox"
+                                                      class="h-4 w-4 rounded border-gray-300 text-sky-600"><label
+                        for="edit-active-checkbox" class="ml-2 text-sm text-gray-900 dark:text-gray-100">Active</label>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-4">
+                <button type="button" id="edit-modal-cancel-button"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-500 rounded-md shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600">
+                    Cancel
+                </button>
+                <button type="submit" id="edit-modal-save-button"
+                        class="px-4 py-2 text-sm font-medium text-white bg-sky-600 border border-transparent rounded-md shadow-sm hover:bg-sky-700">
+                    Update Plugin
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+// ... existing code ...
+<script>
+    window.vaultData = []; // Will be loaded via AJAX
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const elements = {
+            themeToggle: document.getElementById('theme-toggle-button'),
+            sunIcon: document.getElementById('theme-toggle-sun-icon'),
+            moonIcon: document.getElementById('theme-toggle-moon-icon'),
+            hamburger: document.getElementById('hamburger-button'),
+            sidebar: document.getElementById('sidebar'),
+            overlay: document.getElementById('sidebar-overlay'),
+            searchInput: document.getElementById('search-input'),
+            activeFilterCheckbox: document.getElementById('active-filter-checkbox'),
+            pluginContainer: document.getElementById('plugin-grid-container'),
+            pluginCount: document.getElementById('plugin-count'),
+            typeContainer: document.getElementById('type-filter-container'),
+            familiesContainer: document.getElementById('families-filter-container'),
+            tagsContainer: document.getElementById('tags-filter-container'),
+            modalContainer: document.getElementById('detail-modal-container'),
+            modalBackdrop: document.getElementById('modal-backdrop'),
+            modalCloseBtn: document.getElementById('modal-close-button'),
+            modalTitle: document.getElementById('modal-title'),
+            modalContent: document.getElementById('modal-content'),
+            addPluginBtn: document.getElementById('add-plugin-button'),
+            addModalContainer: document.getElementById('add-modal-container'),
+            addModalBackdrop: document.getElementById('add-modal-backdrop'),
+            addModalCancelBtn: document.getElementById('add-modal-cancel-button'),
+            addPluginForm: document.getElementById('add-plugin-form'),
+            editModalContainer: document.getElementById('edit-modal-container'),
+            editModalBackdrop: document.getElementById('edit-modal-backdrop'),
+            editModalCancelBtn: document.getElementById('edit-modal-cancel-button'),
+            editPluginForm: document.getElementById('edit-plugin-form'),
+        };
+
+        const state = {
+            showInactive: false,
+            filters: {types: new Set(), families: new Set(), tags: new Set()}
+        };
+
+        function createFamiliesTagsSection(families, tags, pluginId) {
+            const createPillsSection = (items, label, type) => {
+                if (!Array.isArray(items) || items.length === 0) return '';
+
+                const visibleItems = items.slice(0, 3);
+                const hiddenCount = items.length - 3;
+
+                let html = `<div class="mt-2">
+                        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">${label}:</span>
+                        <div class="flex flex-wrap mt-1 gap-1">`;
+
+                // Add visible pills
+                visibleItems.forEach(item => {
+                    html += `<span class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs px-2 py-0.5 rounded">${item}</span>`;
+                });
+
+                // Add "show more" link if there are hidden items
+                if (hiddenCount > 0) {
+                    html += `<button class="show-more-${type} text-xs text-sky-600 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-200 font-medium" data-plugin-id="${pluginId}">+${hiddenCount} more...</button>`;
+                }
+
+                html += `</div></div>`;
+                return html;
+            };
+
+            const familiesSection = createPillsSection(families, 'Families', 'families');
+            const tagsSection = createPillsSection(tags, 'Tags', 'tags');
+
+            if (!familiesSection && !tagsSection) return '';
+
+            return `<div class="mt-3 pt-2 border-t border-gray-200 dark:border-gray-600">
+                    ${familiesSection}
+                    ${tagsSection}
+                </div>`;
+        }
+
+        function expandFamiliesOrTags(button, items, label) {
+            if (!Array.isArray(items) || items.length <= 3) return;
+
+            // Create all pills
+            let allPillsHtml = '';
+            items.forEach(item => {
+                allPillsHtml += `<span class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs px-2 py-0.5 rounded">${item}</span>`;
+            });
+
+            // Add a "show less" button
+            allPillsHtml += `<button class="show-less text-xs text-sky-600 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-200 font-medium">show less</button>`;
+
+            // Find the parent container and replace the content
+            const parentDiv = button.parentElement;
+            parentDiv.innerHTML = allPillsHtml;
+
+            // Add click handler for "show less" button
+            const showLessBtn = parentDiv.querySelector('.show-less');
+            if (showLessBtn) {
+                showLessBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+
+                    // Recreate the original limited view
+                    const visibleItems = items.slice(0, 3);
+                    const hiddenCount = items.length - 3;
+
+                    let limitedHtml = '';
+                    visibleItems.forEach(item => {
+                        limitedHtml += `<span class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs px-2 py-0.5 rounded">${item}</span>`;
+                    });
+
+                    const type = label.toLowerCase();
+                    const pluginId = button.dataset.pluginId;
+                    limitedHtml += `<button class="show-more-${type} text-xs text-sky-600 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-200 font-medium" data-plugin-id="${pluginId}">+${hiddenCount} more...</button>`;
+
+                    parentDiv.innerHTML = limitedHtml;
+                });
+            }
+        }
+
+function renderCards(pluginsToRender) {
+    elements.pluginContainer.innerHTML = '';
+    elements.pluginCount.textContent = `${pluginsToRender.length} items found`;
+    if (pluginsToRender.length === 0) {
+        elements.pluginContainer.innerHTML = `<p class="col-span-full text-center text-gray-500 dark:text-gray-400">No plugins match your filters.</p>`;
+        return;
+    }
+    pluginsToRender.forEach(plugin => {
+        const card = document.createElement('div');
+        // MODIFICATION 1: Add 'relative' class for positioning the checkbox
+        card.className = 'plugin-card relative group bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden transform hover:-translate-y-1 transition-all duration-300';
+        // MODIFICATION 2: Add the data-id attribute to the card itself
+        card.dataset.id = plugin.id;
+
+        const developerText = Array.isArray(plugin.developer) ? plugin.developer.join(', ') : plugin.developer;
+
+        // MODIFICATION 3: Add the checkbox input HTML
+        card.innerHTML = `
+            <input type="checkbox" class="plugin-checkbox absolute bottom-2 right-3 h-3 w-3 rounded border-gray-300 text-sky-600 focus:ring-sky-500" onclick="event.stopPropagation();">
+
+            <div class="p-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white truncate" title="${plugin.name || ''}">${plugin.name || 'Unnamed'}</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 truncate" title="${developerText || ''}">${developerText || 'Unknown'}</p>
+            </div>
+            <div class="px-4 pb-4">
+                <span class="inline-block bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 text-xs font-semibold mr-2 px-2.5 py-0.5 rounded-full">${plugin.type || 'N/A'}</span>
+            </div>
+        `;
+        card.addEventListener('click', () => openModal(plugin));
+        elements.pluginContainer.appendChild(card);
+    });
+}
+
+        // Add intersection toggle listener
+        document.getElementById('intersection-filter-checkbox').addEventListener('change', e => {
+            populateFilters();
+            applyAllFilters();
+        });
+
+        // Add clear all filters functionality
+        document.getElementById('clear-all-filters').addEventListener('click', () => {
+            // Clear all filter selections
+            state.filters.types.clear();
+            state.filters.families.clear();
+            state.filters.tags.clear();
+
+            // Clear search input
+            elements.searchInput.value = '';
+
+            // Reset show inactive to unchecked
+            elements.activeFilterCheckbox.checked = false;
+            state.showInactive = false;
+
+            // Refresh filters and results
+            populateFilters();
+            applyAllFilters();
+            updateFilterBadges();
+            updateAppliedFiltersSummary();
+        });
+
+        // Add search input event listener
+        elements.searchInput.addEventListener('input', () => {
+            populateFilters();
+            applyAllFilters();
+        });
+
+        // Add click handler for removing filter pills
+        document.addEventListener('click', (event) => {
+            if (event.target.closest('.remove-filter')) {
+                const button = event.target.closest('.remove-filter');
+                const filterType = button.dataset.filterType;
+                const filterValue = button.dataset.filterValue;
+
+                // Remove the filter from state
+                if (state.filters[filterType] && state.filters[filterType].has(filterValue)) {
+                    state.filters[filterType].delete(filterValue);
+
+                    // Update everything
+                    populateFilters();
+                    applyAllFilters();
+                    updateFilterBadges();
+                    updateAppliedFiltersSummary();
+                }
+            }
+        });
+
+        elements.pluginContainer.addEventListener('click', (event) => {
+            const card = event.target.closest('[data-id]');
+            if (!card) return;
+
+            const pluginId = card.dataset.id;
+            const plugin = window.vaultData.find(p => p.id === pluginId);
+            if (!plugin) return;
+
+            if (event.target.closest('.delete-button')) {
+                if (confirm(`Are you sure you want to delete "${plugin.name}"?`)) {
+                    handleDelete(pluginId);
+                }
+            } else if (event.target.classList.contains('show-more-families')) {
+                event.stopPropagation();
+                expandFamiliesOrTags(event.target, plugin.families, 'Families');
+            } else if (event.target.classList.contains('show-more-tags')) {
+                event.stopPropagation();
+                expandFamiliesOrTags(event.target, plugin.tags, 'Tags');
+            } else if (event.target.closest('.card-body')) {
+                openModal(plugin);
+            }
+        });
+
+
+
+        function applyAllFilters() {
+            let baseData = window.vaultData || [];
+            if (!state.showInactive) {
+                baseData = baseData.filter(plugin => plugin.active !== false && plugin.ACTIVE !== false);
+            }
+            const query = elements.searchInput.value.toLowerCase();
+            const filtered = baseData.filter(plugin => {
+                const nameMatch = typeof plugin.name === 'string' && plugin.name.toLowerCase().includes(query);
+                let devMatch = false;
+                if (typeof plugin.developer === 'string') devMatch = plugin.developer.toLowerCase().includes(query);
+                else if (Array.isArray(plugin.developer)) devMatch = plugin.developer.some(d => typeof d === 'string' && d.toLowerCase().includes(query));
+
+                // Search in families
+                const familiesMatch = Array.isArray(plugin.families) && plugin.families.some(f => typeof f === 'string' && f.toLowerCase().includes(query));
+
+                // Search in tags
+                const tagsMatch = Array.isArray(plugin.tags) && plugin.tags.some(t => typeof t === 'string' && t.toLowerCase().includes(query));
+
+                if (query && !nameMatch && !devMatch && !familiesMatch && !tagsMatch) return false;
+                if (state.filters.types.size > 0 && !state.filters.types.has(plugin.type)) return false;
+                const families = new Set(Array.isArray(plugin.families) ? plugin.families : []);
+                for (const f of state.filters.families) if (!families.has(f)) return false;
+                const tags = new Set(Array.isArray(plugin.tags) ? plugin.tags : []);
+                for (const t of state.filters.tags) if (!tags.has(t)) return false;
+                return true;
+            });
+            renderCards(filtered);
+        }
+
+// Build family co-occurrence relationships
+        function buildFamilyCoOccurrence() {
+            const familyCoOccurrence = new Map();
+
+            window.vaultData.forEach(plugin => {
+                if (Array.isArray(plugin.families) && plugin.families.length > 1) {
+                    plugin.families.forEach(family1 => {
+                        if (!familyCoOccurrence.has(family1)) {
+                            familyCoOccurrence.set(family1, new Set());
+                        }
+                        plugin.families.forEach(family2 => {
+                            if (family1 !== family2) {
+                                familyCoOccurrence.get(family1).add(family2);
+                            }
+                        });
+                    });
+                }
+            });
+
+            return familyCoOccurrence;
+        }
+
+// Global variable to store co-occurrence data
+        let familyCoOccurrenceMap = null;
+
+        function populateFilters() {
+            let baseData = window.vaultData || [];
+            if (!state.showInactive) {
+                baseData = baseData.filter(plugin => plugin.active !== false && plugin.ACTIVE !== false);
+            }
+
+            const query = elements.searchInput.value.toLowerCase();
+            if (query) {
+                baseData = baseData.filter(plugin => {
+                    const nameMatch = typeof plugin.name === 'string' && plugin.name.toLowerCase().includes(query);
+                    let devMatch = false;
+                    if (typeof plugin.developer === 'string') devMatch = plugin.developer.toLowerCase().includes(query);
+                    else if (Array.isArray(plugin.developer)) devMatch = plugin.developer.some(d => typeof d === 'string' && d.toLowerCase().includes(query));
+                    return nameMatch || devMatch;
+                });
+            }
+
+            const allTypes = new Set();
+            baseData.forEach(p => {
+                if (typeof p.type === 'string') allTypes.add(p.type);
+            });
+
+            let familiesData = [...baseData];
+            if (state.filters.types.size > 0) {
+                familiesData = familiesData.filter(p => state.filters.types.has(p.type));
+            }
+
+            // Further filter by selected families (intersection logic)
+            if (state.filters.families.size > 0) {
+                familiesData = familiesData.filter(p => {
+                    if (!Array.isArray(p.families)) return false;
+                    // Plugin must contain ALL selected families
+                    for (const selectedFamily of state.filters.families) {
+                        if (!p.families.includes(selectedFamily)) return false;
+                    }
+                    return true;
+                });
+            }
+
+            const validFamilies = new Set();
+            familiesData.forEach(p => {
+                if (Array.isArray(p.families)) {
+                    p.families.forEach(f => validFamilies.add(f));
+                }
+            });
+
+            for (const family of state.filters.families) {
+                if (!validFamilies.has(family)) {
+                    state.filters.families.delete(family);
+                }
+            }
+
+            let allFamilies = new Set();
+            familiesData.forEach(p => {
+                if (Array.isArray(p.families)) {
+                    p.families.forEach(f => {
+                        if (typeof f === 'string') allFamilies.add(f)
+                    });
+                }
+            });
+
+// Apply intersection filtering for families if enabled
+            const intersectionEnabled = document.getElementById('intersection-filter-checkbox')?.checked;
+            if (intersectionEnabled && state.filters.families.size > 0 && familyCoOccurrenceMap) {
+                const intersectionFamilies = new Set();
+
+                for (const selectedFamily of state.filters.families) {
+                    const relatedFamilies = familyCoOccurrenceMap.get(selectedFamily);
+                    if (relatedFamilies) {
+                        relatedFamilies.forEach(family => {
+                            if (allFamilies.has(family)) {
+                                intersectionFamilies.add(family);
+                            }
+                        });
+                    }
+                    intersectionFamilies.add(selectedFamily);
+                }
+
+                allFamilies.clear();
+                intersectionFamilies.forEach(family => allFamilies.add(family));
+            }
+// Debug logging
+            console.log('Current filter state:', {
+                types: Array.from(state.filters.types),
+                families: Array.from(state.filters.families),
+                tags: Array.from(state.filters.tags)
+            });
+            console.log('Available families after filtering:', Array.from(allFamilies).slice(0, 10));
+            console.log('Plugins being used for families:', familiesData.length);
+            let tagsData = [...familiesData];
+            if (state.filters.families.size > 0) {
+                tagsData = tagsData.filter(p => {
+                    if (!Array.isArray(p.families)) return false;
+                    // Plugin must have ALL selected families, not just ANY
+                    for (const f of state.filters.families) {
+                        if (!p.families.includes(f)) return false;
+                    }
+                    return true;
+                });
+
+                const validTags = new Set();
+                tagsData.forEach(p => {
+                    if (Array.isArray(p.tags)) {
+                        p.tags.forEach(t => validTags.add(t));
+                    }
+                });
+
+                for (const tag of state.filters.tags) {
+                    if (!validTags.has(tag)) {
+                        state.filters.tags.delete(tag);
+                    }
+                }
+            }
+
+            const allTags = new Set();
+            tagsData.forEach(p => {
+                if (Array.isArray(p.tags)) {
+                    p.tags.forEach(t => {
+                        if (typeof t === 'string') allTags.add(t)
+                    });
+                }
+            });
+
+            const createCheckboxes = (type, values, container) => {
+                const sorted = Array.from(values).sort();
+                const itemLimit = 8; // Show first 8 items by default
+                const showAll = sorted.length <= itemLimit;
+
+                // Header with count
+                let html = `<h3 class="text-md font-semibold mb-2 text-gray-900 dark:text-white">
+        ${type.charAt(0).toUpperCase() + type.slice(1)}
+        <span class="text-xs text-gray-500 dark:text-gray-400">(${sorted.length})</span>
+        <span id="${type}-active-badge" class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200 hidden">
+            <span id="${type}-active-count">0</span>
+        </span>
+    </h3>`;
+
+                // Always visible items
+                const visibleItems = showAll ? sorted : sorted.slice(0, itemLimit);
+                visibleItems.forEach(val => {
+                    const id = `${type}-${val.replace(/\s+/g, '-')}`;
+                    const isChecked = state.filters[type].has(val) ? 'checked' : '';
+                    html += `<div class="flex items-center mb-1">
+            <input id="${id}" type="checkbox" data-type="${type}" data-value="${val}"
+                   class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500" ${isChecked}>
+            <label for="${id}" class="ml-2 text-sm">${val}</label>
+        </div>`;
+                });
+
+                // Collapsible items (if needed)
+                if (!showAll) {
+                    const hiddenItems = sorted.slice(itemLimit);
+                    html += `<div id="${type}-hidden-items" class="hidden">`;
+                    hiddenItems.forEach(val => {
+                        const id = `${type}-${val.replace(/\s+/g, '-')}`;
+                        const isChecked = state.filters[type].has(val) ? 'checked' : '';
+                        html += `<div class="flex items-center mb-1">
+                <input id="${id}" type="checkbox" data-type="${type}" data-value="${val}"
+                       class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-500" ${isChecked}>
+                <label for="${id}" class="ml-2 text-sm">${val}</label>
+            </div>`;
+                    });
+                    html += `</div>`;
+
+                    // Toggle button
+                    html += `<button type="button" id="${type}-toggle"
+                 class="text-xs text-sky-600 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-200 mt-1 font-medium">
+            Show ${hiddenItems.length} more...
+        </button>`;
+                }
+
+                container.innerHTML = html;
+
+                // Add toggle functionality
+                if (!showAll) {
+                    const toggleButton = document.getElementById(`${type}-toggle`);
+                    const hiddenContainer = document.getElementById(`${type}-hidden-items`);
+
+                    toggleButton.addEventListener('click', () => {
+                        const isHidden = hiddenContainer.classList.contains('hidden');
+                        if (isHidden) {
+                            hiddenContainer.classList.remove('hidden');
+                            toggleButton.textContent = 'Show less...';
+                        } else {
+                            hiddenContainer.classList.add('hidden');
+                            toggleButton.textContent = `Show ${hiddenItems.length} more...`;
+                        }
+                    });
+                }
+            };
+
+            createCheckboxes('types', allTypes, elements.typeContainer);
+            createCheckboxes('families', allFamilies, elements.familiesContainer);
+            createCheckboxes('tags', allTags, elements.tagsContainer);
+
+            document.querySelectorAll('input[data-type]').forEach(cb => {
+                cb.addEventListener('change', e => {
+                    const {type, value} = e.target.dataset;
+                    if (e.target.checked) state.filters[type].add(value);
+                    else state.filters[type].delete(value);
+                    populateFilters();
+                    applyAllFilters();
+                    updateFilterBadges();
+                    updateAppliedFiltersSummary();
+                });
+            });
+
+            // Update filter badges
+            updateFilterBadges();
+        }
+
+        function updateAppliedFiltersSummary() {
+            const summaryContainer = document.getElementById('applied-filters-summary');
+            const filtersList = document.getElementById('applied-filters-list');
+            const totalCount = document.getElementById('total-filters-count');
+
+            // Count total active filters
+            const totalFilters = state.filters.types.size + state.filters.families.size + state.filters.tags.size;
+
+            if (totalFilters === 0) {
+                summaryContainer.classList.add('hidden');
+                return;
+            }
+
+            // Show summary and update count
+            summaryContainer.classList.remove('hidden');
+            totalCount.textContent = `(${totalFilters})`;
+
+            // Build filter pills HTML
+            let pillsHtml = '';
+
+            // Add type filters
+            state.filters.types.forEach(type => {
+                pillsHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                        ${type}
+                        <button type="button" class="remove-filter flex-shrink-0 ml-1.5 h-3 w-3 rounded-full inline-flex items-center justify-center text-blue-400 hover:bg-blue-200 hover:text-blue-500 dark:hover:bg-blue-800" data-filter-type="types" data-filter-value="${type}">
+                            <span class="text-xs">×</span>
+                        </button>
+                    </span>`;
+            });
+
+            // Add family filters
+            state.filters.families.forEach(family => {
+                pillsHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                        ${family}
+                        <button type="button" class="remove-filter flex-shrink-0 ml-1.5 h-3 w-3 rounded-full inline-flex items-center justify-center text-green-400 hover:bg-green-200 hover:text-green-500 dark:hover:bg-green-800" data-filter-type="families" data-filter-value="${family}">
+                            <span class="text-xs">×</span>
+                        </button>
+                    </span>`;
+            });
+
+            // Add tag filters
+            state.filters.tags.forEach(tag => {
+                pillsHtml += `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                        ${tag}
+                        <button type="button" class="remove-filter flex-shrink-0 ml-1.5 h-3 w-3 rounded-full inline-flex items-center justify-center text-purple-400 hover:bg-purple-200 hover:text-purple-500 dark:hover:bg-purple-800" data-filter-type="tags" data-filter-value="${tag}">
+                            <span class="text-xs">×</span>
+                        </button>
+                    </span>`;
+            });
+
+            filtersList.innerHTML = pillsHtml;
+        }
+
+        function updateFilterBadges() {
+            ['types', 'families', 'tags'].forEach(filterType => {
+                const count = state.filters[filterType].size;
+                const badge = document.getElementById(`${filterType}-active-badge`);
+                const countSpan = document.getElementById(`${filterType}-active-count`);
+
+                if (badge && countSpan) {
+                    countSpan.textContent = count;
+                    if (count > 0) {
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+// In your main <script> tag, replace the old openModal function with this one.
+
+function openModal(plugin) {
+    elements.modalTitle.textContent = plugin.name || 'Plugin Details';
+
+    const developerText = Array.isArray(plugin.developer) ? plugin.developer.join(', ') : plugin.developer;
+    const families = plugin.families && plugin.families.length > 0
+        ? plugin.families.map(f => `<span class="inline-block bg-gray-200 dark:bg-gray-700 rounded-full px-3 py-1 text-sm font-semibold text-gray-700 dark:text-gray-200 mr-2 mb-2">${f}</span>`).join('')
+        : '<p>No families assigned.</p>';
+
+    const tags = plugin.tags && plugin.tags.length > 0
+        ? plugin.tags.map(t => `<span class="inline-block bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 rounded-full px-3 py-1 text-sm font-semibold mr-2 mb-2">${t}</span>`).join('')
+        : '<p>No tags assigned.</p>';
+
+    // This is the new HTML content for the modal body.
+    // The 'Delete' button and its surrounding logic have been completely removed.
+    const modalContentHTML = `
+        <div class="space-y-4">
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Developer</h4>
+                <p>${developerText || 'N/A'}</p>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Product</h4>
+                <p>${plugin.product || 'N/A'}</p>
+            </div>
+             <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Type</h4>
+                <p class="capitalize">${plugin.type || 'N/A'}</p>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Families</h4>
+                <div class="flex flex-wrap">${families}</div>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Tags</h4>
+                <div class="flex flex-wrap">${tags}</div>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-100">Notes</h4>
+                <p class="whitespace-pre-wrap">${plugin.notes || 'No notes.'}</p>
+            </div>
+        </div>
+        <div class="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-4">
+            <button id="modal-edit-button" class="px-4 py-2 text-sm font-medium text-white bg-sky-600 border border-transparent rounded-md shadow-sm hover:bg-sky-700">Edit</button>
+        </div>
+    `;
+
+    elements.modalContent.innerHTML = modalContentHTML;
+    elements.modalContainer.classList.remove('hidden');
+
+    // Attach event listener ONLY for the Edit button
+    document.getElementById('modal-edit-button').addEventListener('click', () => {
+        openEditModal(plugin);
+    });
+}
+
+        function closeModal() {
+            elements.modalContainer.classList.add('hidden');
+        }
+
+        function openEditModal(plugin) {
+            // Populate edit form with plugin data
+            document.getElementById('edit-plugin-id').value = plugin.id;
+            document.getElementById('edit-name-input').value = plugin.name || '';
+            document.getElementById('edit-product-input').value = plugin.product || '';
+            document.getElementById('edit-developer-input').value = Array.isArray(plugin.developer) ? plugin.developer.join(', ') : plugin.developer || '';
+            document.getElementById('edit-type-select').value = plugin.type || 'instrument';
+            document.getElementById('edit-families-input').value = Array.isArray(plugin.families) ? plugin.families.join(', ') : '';
+            document.getElementById('edit-tags-input').value = Array.isArray(plugin.tags) ? plugin.tags.join(', ') : '';
+            document.getElementById('edit-notes-textarea').value = plugin.notes || '';
+            document.getElementById('edit-active-checkbox').checked = plugin.active !== false;
+
+            // Show edit modal
+            elements.editModalContainer.classList.remove('hidden');
+        }
+
+        // AJAX Data Loading Function
+        async function loadVaultData() {
+            try {
+                const response = await fetch('/api/plugins');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                window.vaultData = await response.json();
+// Build family co-occurrence mapping
+                familyCoOccurrenceMap = buildFamilyCoOccurrence();
+
+                console.log(`Loaded ${window.vaultData.length} plugins with family relationships`);
+
+                populateFilters();
+                applyAllFilters();
+            } catch (error) {
+                console.error('Error loading vault data:', error);
+                window.vaultData = [];
+                populateFilters();
+                applyAllFilters();
+            }
+        }
+
+        function initTheme() {
+            function applyTheme() {
+                const isDark = document.documentElement.classList.contains('dark');
+                elements.moonIcon.classList.toggle('hidden', !isDark);
+                elements.sunIcon.classList.toggle('hidden', isDark);
+            }
+
+            elements.themeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+                applyTheme();
+            });
+            applyTheme();
+        }
+
+        function initSidebar() {
+            function toggle() {
+                elements.sidebar.classList.toggle('-translate-x-full');
+                elements.overlay.classList.toggle('hidden');
+            }
+
+            elements.hamburger.addEventListener('click', toggle);
+            elements.overlay.addEventListener('click', toggle);
+        }
+
+        function initModal() {
+            elements.modalCloseBtn.addEventListener('click', closeModal);
+            elements.modalBackdrop.addEventListener('click', closeModal);
+            window.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    if (!elements.modalContainer.classList.contains('hidden')) closeModal();
+                    if (!elements.addModalContainer.classList.contains('hidden')) {
+                        elements.addModalContainer.classList.add('hidden');
+                        document.getElementById('add-plugin-form').reset();
+                    }
+                    if (!elements.editModalContainer.classList.contains('hidden')) {
+                        elements.editModalContainer.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        function initAddModal() {
+            // Open add modal
+            elements.addPluginBtn.addEventListener('click', () => {
+                elements.addModalContainer.classList.remove('hidden');
+            });
+
+            // Close add modal
+            elements.addModalCancelBtn.addEventListener('click', () => {
+                elements.addModalContainer.classList.add('hidden');
+                document.getElementById('add-plugin-form').reset();
+            });
+            elements.addModalBackdrop.addEventListener('click', () => {
+                elements.addModalContainer.classList.add('hidden');
+                document.getElementById('add-plugin-form').reset();
+            });
+
+            // Handle form submission
+            elements.addPluginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await handleAddPlugin();
+            });
+        }
+
+        async function handleAddPlugin() {
+            const formData = {
+                name: document.getElementById('name-input').value,
+                product: document.getElementById('product-input').value,
+                developer: document.getElementById('developer-input').value,
+                type: document.getElementById('type-select').value,
+                families: document.getElementById('families-input').value.split(',').map(f => f.trim()).filter(f => f),
+                tags: document.getElementById('tags-input').value.split(',').map(t => t.trim()).filter(t => t),
+                notes: document.getElementById('notes-textarea').value,
+                active: document.getElementById('active-checkbox').checked
+            };
+
+            try {
+                const response = await fetch('/api/plugins', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    console.log('Add response:', result); // Debug line
+
+                    // Add to local data and refresh
+                    const newPlugin = result.plugin || result;
+
+                    // Ensure active property is properly set
+                    if (newPlugin.active === undefined) {
+                        newPlugin.active = formData.active;
+                    }
+
+                    window.vaultData.push(newPlugin);
+                    elements.addModalContainer.classList.add('hidden');
+                    document.getElementById('add-plugin-form').reset();
+                    populateFilters();
+                    applyAllFilters();
+                    alert('Plugin added successfully!');
+                } else {
+                    throw new Error(result.message || 'Failed to add plugin.');
+                }
+            } catch (error) {
+                console.error('Error adding plugin:', error);
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+// --- REPLACE YOUR ENTIRE initEditModal FUNCTION WITH THIS BLOCK ---
+
+function initEditModal() {
+    // Close edit modal
+    elements.editModalCancelBtn.addEventListener('click', () => {
+        elements.editModalContainer.classList.add('hidden');
+    });
+    elements.editModalBackdrop.addEventListener('click', () => {
+        elements.editModalContainer.classList.add('hidden');
+    });
+
+    // Handle form submission
+    elements.editPluginForm.addEventListener('submit', async (e) => {
+        e.preventDefault(); // Prevent the form from doing a full page reload
+
+        const pluginId = document.getElementById('edit-plugin-id').value;
+        console.log('Attempting to edit plugin:', pluginId);
+
+        const formData = {
+            name: document.getElementById('edit-name-input').value,
+            product: document.getElementById('edit-product-input').value,
+            developer: document.getElementById('edit-developer-input').value,
+            type: document.getElementById('edit-type-select').value,
+            families: document.getElementById('edit-families-input').value.split(',').map(s => s.trim()).filter(Boolean),
+            tags: document.getElementById('edit-tags-input').value.split(',').map(s => s.trim()).filter(Boolean),
+            notes: document.getElementById('edit-notes-textarea').value,
+            active: document.getElementById('edit-active-checkbox').checked
+        };
+
+        try {
+            const response = await fetch(`/api/plugins/${pluginId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                const updatedPlugin = result.updated_plugin;
+                if (!updatedPlugin) {
+                    throw new Error('Server did not return the updated plugin data.');
+                }
+                const index = window.vaultData.findIndex(p => p.id === updatedPlugin.id);
+
+                if (index !== -1) {
+                    window.vaultData[index] = updatedPlugin;
+                } else {
+                    // If for some reason it wasn't found, add it. This is a safe fallback.
+                    window.vaultData.push(updatedPlugin);
+                }
+
+                populateFilters();
+                applyAllFilters();
+
+                elements.editModalContainer.classList.add('hidden');
+                alert(result.message || 'Plugin updated successfully!');
+
+            } else {
+                throw new Error(result.message || `Server responded with status: ${response.status}`);
+            }
+        } catch (error) {
+            console.error('Error updating plugin:', error);
+            alert(`Error updating plugin: ${error.message}`);
+        }
+    });
+}
+
+
+// Run initialization
+    initTheme();
+    initSidebar();
+    initModal();
+    initAddModal();
+    initEditModal();
+
+    // --- START: ADD THIS NEW CODE BLOCK ---
+
+    // This function contains all the logic for the delete feature.
+    function setupDeleteFunctionality() {
+        // Find the delete button in the DOM
+        const deleteBtn = document.getElementById('delete-selected-btn');
+        // Find the container for the plugin cards
+        const pluginContainer = document.getElementById('plugin-grid-container');
+
+        function updateDeleteButtonState() {
+            const anyChecked = pluginContainer.querySelector('.plugin-checkbox:checked') !== null;
+            deleteBtn.disabled = !anyChecked;
+        }
+
+        // Use event delegation on the container for checkbox clicks
+        pluginContainer.addEventListener('change', (event) => {
+            if (event.target.classList.contains('plugin-checkbox')) {
+                updateDeleteButtonState();
+            }
+        });
+
+        deleteBtn.addEventListener('click', async () => {
+            const selectedCheckboxes = pluginContainer.querySelectorAll('.plugin-checkbox:checked');
+            const idsToDelete = Array.from(selectedCheckboxes).map(cb => cb.closest('.plugin-card').dataset.id);
+
+            if (idsToDelete.length === 0) return;
+
+            if (!confirm(`Are you sure you want to delete ${idsToDelete.length} plugin(s)? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+const response = await fetch('/api/plugins', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: idsToDelete }),
+    // redirect: 'manual' // <-- ADD THIS LINE
+});
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // On success, update the local data source and re-render everything
+                    window.vaultData = window.vaultData.filter(p => !idsToDelete.includes(p.id));
+                    populateFilters();
+                    applyAllFilters();
+                    alert(result.message);
+                } else {
+                    throw new Error(result.message || 'An unknown error occurred.');
+                }
+            } catch (error) {
+                console.error('Error deleting plugins:', error);
+                alert(`Error: ${error.message}`);
+            } finally {
+                updateDeleteButtonState();
+            }
+        });
+    }
+
+    // Call the new function to set everything up.
+    setupDeleteFunctionality();
+
+    // --- END: ADD THIS NEW CODE BLOCK ---
+
+    // Load data and start application
+    loadVaultData();
+
+    }); // Close the DOMContentLoaded event listener
+
+</script>
+
+</body>
+</html>
